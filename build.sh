@@ -83,7 +83,14 @@ PLATFORM="$(uname -s)"
 if [ "$PLATFORM" = "Linux" ]; then
     RAYLIB_NAME='raylib-5.5_linux_amd64'
     OMP_FLAGS=(-fopenmp)
-    OMP_LIB=-lomp5
+    # libomp (LLVM, -lomp) vs Intel iomp5 (-liomp5) vs older -lomp5 layouts.
+    if ldconfig -p 2>/dev/null | grep -q 'libomp\.so'; then
+        OMP_LIB=-lomp
+    elif ldconfig -p 2>/dev/null | grep -q 'libiomp5\.so'; then
+        OMP_LIB=-liomp5
+    else
+        OMP_LIB=-lomp5
+    fi
     SANITIZE_FLAGS=(-fsanitize=address,undefined,bounds,pointer-overflow -fno-omit-frame-pointer)
     STANDALONE_LDFLAGS=(-lGL)
 else
